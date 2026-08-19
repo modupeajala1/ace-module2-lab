@@ -21,6 +21,17 @@ function favicon () {
   return utils.extractFilename(config.get('application.favicon'))
 }
 
+function isSafeCode (code: string): boolean {
+  if (/[.\\[\]]/.test(code)) {
+    return false
+  }
+  const dangerousKeywords = /\b(this|global|globalThis|process|require|import|constructor|prototype|__proto__|Function|eval|exec|spawn|arguments|root|window|document|module|exports|Object|Reflect|Proxy|Symbol|Array|String|Number|Boolean|RegExp|Map|Set|WeakMap|WeakSet|setTimeout|setInterval|setImmediate|clearTimeout|clearInterval|clearImmediate|__filename|__dirname|console|define|System|WebAssembly|Buffer)\b/i
+  if (dangerousKeywords.test(code)) {
+    return false
+  }
+  return true
+}
+
 export function getUserProfile () {
   return async (req: Request, res: Response, next: NextFunction) => {
     let template: string
@@ -57,6 +68,9 @@ export function getUserProfile () {
       try {
         if (!code) {
           throw new Error('Username is null')
+        }
+        if (!isSafeCode(code)) {
+          throw new Error('Blocked unsafe code execution attempt')
         }
         username = eval(code) // eslint-disable-line no-eval
       } catch (err) {
